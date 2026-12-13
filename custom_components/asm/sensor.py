@@ -10,7 +10,12 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfVolume,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -274,6 +279,11 @@ class AustriaSmartMeterSensor(CoordinatorEntity[AustriaSmartMeterCoordinator], S
             self._attr_device_class = SensorDeviceClass.POWER
             self._attr_state_class = SensorStateClass.MEASUREMENT
             self._attr_native_unit_of_measurement = UnitOfPower.WATT
+        elif self._unit == UnitOfVolume.CUBIC_METERS:
+            # A gas meter reading, read about once a year. It has no state class: the
+            # Energy dashboard takes the billed energy statistic instead.
+            self._attr_device_class = SensorDeviceClass.GAS
+            self._attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
         elif is_known_energy_obis or self._unit in ["kWh", "Wh"]:
             # FORCE Energy Configuration with Wh
             self._attr_device_class = SensorDeviceClass.ENERGY
@@ -362,7 +372,10 @@ class AustriaSmartMeterSensor(CoordinatorEntity[AustriaSmartMeterCoordinator], S
             if data.get("history_start"):
                 attributes["history_start"] = data["history_start"]
         # How far the values reach, and those held back until they are final.
-        for key in ("data_until", "held_back", "settles_at"):
+        for key in (
+            "data_until", "held_back", "settles_at", "billed_energy_kwh", "billed_from",
+            "billed_until", "billed_kwh_per_day", "kwh_per_m3",
+        ):
             if key in data:
                 attributes[key] = data[key]
 
